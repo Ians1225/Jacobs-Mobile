@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMPLIST - SIM Cards Database</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <!-- Admin Login Button (Top Right) -->
+    <div id="adminLogin" style="position: fixed; top: 20px; right: 20px; z-index: 1000; display: none;">
+        <button id="showLoginModal" class="btn btn-primary">Admin Login</button>
+    </div>
+
+    <!-- Admin Logout/Profile Display -->
+    <div id="adminStatus" style="position: fixed; top: 20px; right: 20px; z-index: 1000; display: none;">
+        <span style="background: #2563eb; color: white; padding: 8px 16px; border-radius: 8px; font-size: 14px;">
+            <i>🔓</i> <span id="adminUsername"></span>
+            <button id="adminLogout" style="background: none; border: none; color: white; cursor: pointer; margin-left: 10px;">Logout</button>
+        </span>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="modal-overlay" style="display: none;" onclick="closeLoginModal()">
+        <div class="modal-content" onclick="event.stopPropagation()" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3 class="modal-title">Admin Login</h3>
+                <button class="modal-close" onclick="closeLoginModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label for="username" class="form-label">Username:</label>
+                        <input type="text" id="username" class="form-input" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="password" class="form-label">Password:</label>
+                        <input type="password" id="password" class="form-input" required>
+                    </div>
+                    <div id="loginError" style="color: #dc2626; font-size: 14px; margin-top: 10px; display: none;"></div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 16px;">Login</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>EMPLIST - SIM Cards Database</h1>
+
+        <div class="tabs">
+            <button class="tab" onclick="window.location.href='/'">Employees</button>
+            <button class="tab active">SIM Cards</button>
+            <button class="tab" onclick="window.location.href='tna'">TNA Logins</button>
+            <button class="tab" onclick="window.location.href='fuel'">Fuel Photos</button>
+        </div>
+
+        <div class="action-buttons" style="margin-bottom: 24px;">
+            <button class="btn btn-info" onclick="location.reload()">
+                <span>🔄</span>
+                Refresh Data
+            </button>
+            <button class="btn btn-success" onclick="exportSimCards()">
+                <span>📊</span>
+                Export SIM Cards
+            </button>
+            <div style="display: inline-block;">
+                <input type="file" id="simcardFile" accept=".csv" style="display: none;">
+                <button class="btn btn-warning" onclick="document.getElementById('simcardFile').click()">
+                    <span>📤</span>
+                    Import SIM Cards
+                </button>
+            </div>
+            <button class="btn btn-success" onclick="showAddSimCardModal()">
+                <span>➕</span>
+                Add SIM Card
+            </button>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number"><%= stats.total_simcards %></div>
+                <div class="stat-label">Total SIM Cards</div>
+            </div>
+            <div class="stat-card success">
+                <div class="stat-number"><%= stats.active_simcards %></div>
+                <div class="stat-label">Active SIM Cards</div>
+            </div>
+            <div class="stat-card info">
+                <div class="stat-number"><%= stats.providers %></div>
+                <div class="stat-label">Network Providers</div>
+            </div>
+            <div class="stat-card warning">
+                <div class="stat-number"><%= stats.linked_employees %></div>
+                <div class="stat-label">Linked Employees</div>
+            </div>
+        </div>
+
+        <h2>SIM Cards List (All Records)</h2>
+
+        <!-- Filter Section -->
+        <div class="filters-section">
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label for="employeeFilter" class="form-label">Employee Assignment:</label>
+                    <input type="text" id="employeeFilter" class="form-input" placeholder="Filter by employee name..." style="width: 100%;">
+                </div>
+                <div class="filter-group">
+                    <label for="phoneFilter" class="form-label">Phone Number:</label>
+                    <input type="text" id="phoneFilter" class="form-input" placeholder="Filter by phone number..." style="width: 100%;">
+                </div>
+                <div class="filter-group">
+                    <label for="simFilter" class="form-label">SIM Number:</label>
+                    <input type="text" id="simFilter" class="form-input" placeholder="Filter by SIM number..." style="width: 100%;">
+                </div>
+                <div class="filter-group">
+                    <label for="adminEmailFilter" class="form-label">Admin Email:</label>
+                    <input type="text" id="adminEmailFilter" class="form-input" placeholder="Filter by admin email..." style="width: 100%;">
+                </div>
+                <div class="filter-group">
+                    <label for="assignmentFilter" class="form-label">Assignment Status:</label>
+                    <select id="assignmentFilter" class="form-select" style="width: 100%;">
+                        <option value="All">All SIM Cards</option>
+                        <option value="Assigned">Assigned Only</option>
+                        <option value="Unassigned">Unassigned Only</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="activationFilter" class="form-label">Activation Status:</label>
+                    <select id="activationFilter" class="form-select" style="width: 100%;">
+                        <option value="All">All SIM Cards</option>
+                        <option value="Activated">Activated Only</option>
+                        <option value="Not Activated">Not Activated Only</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <button id="clearFilters" class="btn btn-secondary" style="width: 100%;">Clear Filters</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>SIM Number</th>
+                        <th>Phone Number</th>
+                        <th>Employee Assignment</th>
+                        <th>Activated</th>
+                        <th>Employee Code</th>
+                        <th>Department</th>
+                        <th>Admin Email</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% simcards.forEach(simcard => { %>
+                    <tr class="<%= (simcard.EmployeeID && simcard.EmployeeID !== null && simcard.EmployeeID !== '') ? 'row-assigned' : 'row-unassigned' %> <%= simcard.ActivationStatus === 'Activated' ? 'row-activated' : 'row-not-activated' %>" data-admin-email="<%= simcard.adminEmail || '' %>">
+                        <td><%= simcard.ID %></td>
+                        <td><code><%= simcard.SIMCardNumber || '' %></code></td>
+                        <td><%= simcard.PhoneNumber || '' %></td>
+                        <td>
+                            <div class="employee-selector" data-simcard-id="<%= simcard.ID %>">
+                                <input type="text" class="employee-search" placeholder="Search employee..." autocomplete="off">
+                                <div class="employee-suggestions" style="display: none;"></div>
+                                <button class="btn btn-success btn-sm" onclick="assignSimCard(this)">
+                                    <span>👤</span>
+                                    Assign
+                                </button>
+                                <button class="btn btn-danger btn-sm <%= simcard.EmployeeName ? '' : 'hidden' %>" onclick="unassignSimCard(this)">
+                                    <span>❌</span>
+                                    Unassign
+                                </button>
+                            </div>
+                            <div style="margin-top: 5px; font-size: 12px; color: var(--gray-600);">
+                                <%= simcard.EmployeeName ? `${simcard.EmployeeName} ${simcard.EmployeeSurname || ''}`.trim() : 'Not assigned' %>
+                            </div>
+                        </td>
+                        <td>
+                            <% if (simcard.ActivationStatus === 'Activated') { %>
+                                <span class="status-badge success">Activated</span><br>
+                                <small style="color: var(--gray-600); font-size: 11px;">
+                                    <%= simcard.LastSeenTimestamp ? new Date(simcard.LastSeenTimestamp).toLocaleString() : '' %>
+                                </small>
+                            <% } else { %>
+                                <span class="status-badge warning">Not Activated</span>
+                            <% } %>
+                        </td>
+                        <td><%= simcard.EmployeeCode || '' %></td>
+                        <td><%= simcard.Department || '' %></td>
+                        <td><%= simcard.adminEmail || '' %></td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn btn-warning btn-sm" data-id="<%= simcard.ID %>" onclick="editSimCard(this)">
+                                    <span>✏️</span>
+                                    Edit
+                                </button>
+                                <button class="btn btn-danger btn-sm" data-id="<%= simcard.ID %>" onclick="removeSimCard(this)">
+                                    <span>🗑️</span>
+                                    Remove
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </div>
+
+        <% if (simcards.length === 0) { %>
+        <div class="loading">
+            No SIM card data found. Please check database connection and data import.
+        </div>
+        <% } %>
+    </div>
+
+    <script>
+        // Employee autocomplete functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add event listeners to all employee search inputs
+            document.querySelectorAll('.employee-search').forEach(input => {
+                const suggestionsDiv = input.nextElementSibling;
+                let currentTimeout = null;
+
+                input.addEventListener('input', function() {
+                    const query = this.value.trim();
+                    clearTimeout(currentTimeout);
+
+                    if (query.length < 1) {
+                        suggestionsDiv.style.display = 'none';
+                        return;
+                    }
+
+                    currentTimeout = setTimeout(() => {
+                        searchEmployees(query, suggestionsDiv, this);
+                    }, 300); // Debounce for 300ms
+                });
+
+                input.addEventListener('focus', function() {
+                    if (this.value.trim().length >= 1) {
+                        searchEmployees(this.value.trim(), suggestionsDiv, this);
+                    }
+                });
+
+                input.addEventListener('blur', function() {
+                    // Delay hiding to allow click on suggestions
+                    setTimeout(() => {
+                        suggestionsDiv.style.display = 'none';
+                    }, 150);
+                });
+            });
+        });
+
+        function searchEmployees(query, suggestionsDiv, inputElement) {
+            fetch(`/api/employees/search?q=${encodeURIComponent(query)}&limit=10`)
+                .then(response => response.json())
+                .then(employees => {
+                    suggestionsDiv.innerHTML = '';
+
+                    if (employees.length === 0) {
+                        const noResults = document.createElement('div');
+                        noResults.textContent = 'No employees found';
+                        noResults.style.padding = '8px';
+                        noResults.style.color = '#666';
+                        suggestionsDiv.appendChild(noResults);
+                    } else {
+                        employees.forEach(employee => {
+                            const suggestion = document.createElement('div');
+                            suggestion.textContent = `${employee.Name} ${employee.Surname} (${employee['Employee Code']})`;
+                            suggestion.setAttribute('data-employee-id', employee.ID);
+                            suggestion.setAttribute('data-employee-name', `${employee.Name} ${employee.Surname}`);
+                            suggestion.setAttribute('data-employee-code', employee['Employee Code']);
+
+                            suggestion.addEventListener('click', function() {
+                                inputElement.value = this.textContent;
+                                inputElement.setAttribute('data-selected-employee-id', this.getAttribute('data-employee-id'));
+                                suggestionsDiv.style.display = 'none';
+                            });
+
+                            suggestionsDiv.appendChild(suggestion);
+                        });
+                    }
+
+                    suggestionsDiv.style.display = 'block';
+                })
+                .catch(error => {
+                    console.error('Error searching employees:', error);
+                });
+        }
+
+        function assignSimCard(buttonElement) {
+            const selector = buttonElement.closest('.employee-selector');
+            const simCardId = selector.getAttribute('data-simcard-id');
+            const searchInput = selector.querySelector('.employee-search');
+            const employeeId = searchInput.getAttribute('data-selected-employee-id');
+
+            if (!employeeId) {
+                alert('Please select an employee first');
+                return;
+            }
+
+            // Show loading state
+            const originalText = buttonElement.textContent;
+            buttonElement.textContent = 'Assigning...';
+            buttonElement.disabled = true;
+
+            fetch('/api/assign-simcard', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    simCardId: parseInt(simCardId),
+                    employeeId: parseInt(employeeId)
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+
+                    // Update the display
+                    const employeeName = searchInput.getAttribute('data-selected-employee-name');
+                    const employeeCode = searchInput.getAttribute('data-selected-employee-code');
+
+                    selector.closest('td').querySelector('div:last-child').textContent = employeeName;
+                    selector.closest('tr').querySelector('td:nth-child(5)').textContent = employeeCode;
+
+                    // Show unassign button and hide assign button
+                    const assignBtn = selector.querySelector('.assign-btn');
+                    const unassignBtn = selector.querySelector('.unassign-btn');
+                    if (assignBtn) assignBtn.style.display = 'none';
+                    if (unassignBtn) unassignBtn.style.display = 'inline-block';
+
+                    // Clear search input
+                    searchInput.value = '';
+                    searchInput.removeAttribute('data-selected-employee-id');
+                    searchInput.removeAttribute('data-selected-employee-name');
+                    searchInput.removeAttribute('data-selected-employee-code');
+
+                    // Update statistics
+                    location.reload();
+                } else {
+                    alert('Assignment failed: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Assignment failed: ' + error.message);
+            })
+            .finally(() => {
+                buttonElement.textContent = originalText;
+                buttonElement.disabled = false;
+            });
+        }
+
+        function unassignSimCard(buttonElement) {
+            const selector = buttonElement.closest('.employee-selector');
+            const simCardId = selector.getAttribute('data-simcard-id');
+
+            // Show loading state
+            const originalText = buttonElement.textContent;
+            buttonElement.textContent = 'Unassigning...';
+            buttonElement.disabled = true;
+
+            fetch('/api/assign-simcard', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    simCardId: parseInt(simCardId),
+                    employeeId: null
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+
+                    // Update the display
+                    selector.closest('td').querySelector('div:last-child').textContent = 'Not assigned';
+                    selector.closest('tr').querySelector('td:nth-child(5)').textContent = '';
+
+                    // Show assign button and hide unassign button
+                    const assignBtn = selector.querySelector('.assign-btn');
+                    const unassignBtn = selector.querySelector('.unassign-btn');
+                    if (assignBtn) assignBtn.style.display = 'inline-block';
+                    if (unassignBtn) unassignBtn.style.display = 'none';
+
+                    // Update statistics
+                    location.reload();
+                } else {
+                    alert('Unassignment failed: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Unassignment failed: ' + error.message);
+            })
+            .finally(() => {
+                buttonElement.textContent = originalText;
+                buttonElement.disabled = false;
+            });
+        }
+
+        function exportSimCards() {
+            window.location.href = '/export-simcards';
+        }
+
+        function showAddSimCardModal() {
+            // Create modal for adding SIM card
+            const modal = document.createElement('div');
+            modal.className = 'modal-overlay';
+
+            modal.innerHTML = `
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h3 class="modal-title">Add New SIM Card</h3>
+                        <button class="modal-close" onclick="closeModal()">&times;</button>
+                    </div>
+                    <form id="addSimCardForm" class="modal-body">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                            <div class="form-group">
+                                <label class="form-label">SIM Number:</label>
+                                <input type="text" id="simNumber" class="form-input" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Phone Number:</label>
+                                <input type="text" id="phoneNumber" class="form-input" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Network Provider:</label>
+                                <select id="networkProvider" class="form-select">
+                                    <option value="MTN" selected>MTN</option>
+                                    <option value="Vodacom">Vodacom</option>
+                                    <option value="Cell C">Cell C</option>
+                                    <option value="Telkom">Telkom</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Status:</label>
+                                <select id="status" class="form-select">
+                                    <option value="Active" selected>Active</option>
+                                    <option value="Suspended">Suspended</option>
+                                    <option value="Terminated">Terminated</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Plan Type:</label>
+                                <input type="text" id="planType" value="Standard" class="form-input">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Monthly Cost:</label>
+                                <input type="number" id="monthlyCost" step="0.01" class="form-input">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Activation Date:</label>
+                                <input type="date" id="activationDate" class="form-input">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Department:</label>
+                                <input type="text" id="department" class="form-input">
+                            </div>
+                        </div>
+                    </form>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                        <button type="submit" form="addSimCardForm" class="btn btn-success">Add SIM Card</button>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+
+            // Handle form submission
+            document.getElementById('addSimCardForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                addSimCard();
+            });
+        }
+
+        function closeModal() {
+            const modal = document.querySelector('.modal-overlay');
+            if (modal) {
+                modal.remove();
+            }
+        }
+
+        function addSimCard() {
+            const simNumber = document.getElementById('simNumber').value.trim();
+            const phoneNumber = document.getElementById('phoneNumber').value.trim();
+            const networkProvider = document.getElementById('networkProvider').value;
+            const status = document.getElementById('status').value;
+            const planType = document.getElementById('planType').value.trim();
+            const monthlyCost = document.getElementById('monthlyCost').value;
+            const activationDate = document.getElementById('activationDate').value;
+            const department = document.getElementById('department').value.trim();
+
+            if (!simNumber || !phoneNumber) {
+                alert('SIM Number and Phone Number are required');
+                return;
+            }
+
+            fetch('/api/add-simcard', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    simNumber: simNumber,
+                    phoneNumber: phoneNumber,
+                    networkProvider: networkProvider,
+                    status: status,
+                    planType: planType,
+                    monthlyCost: monthlyCost ? parseFloat(monthlyCost) : null,
+                    activationDate: activationDate || null,
+                    department: department
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    closeModal();
+                    location.reload();
+                } else {
+                    alert('Failed to add SIM card: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Failed to add SIM card: ' + error.message);
+            });
+        }
+
+        function editSimCard(button) {
+            const id = button.dataset.id;
+            // Get current SIM card data
+            fetch(`/api/simcard/${id}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    alert('SIM card not found');
+                    return;
+                }
+
+                // Create edit modal
+                const modal = document.createElement('div');
+                modal.className = 'modal-overlay';
+
+                modal.innerHTML = `
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h3 class="modal-title">Edit SIM Card</h3>
+                            <button class="modal-close" onclick="closeModal()">&times;</button>
+                        </div>
+                        <form id="editSimCardForm" class="modal-body">
+                            <input type="hidden" id="editId" value="${data.ID}">
+
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                <div class="form-group">
+                                    <label class="form-label">SIM Number:</label>
+                                    <input type="text" id="editSimNumber" value="${data.SIMCardNumber || ''}" class="form-input" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Phone Number:</label>
+                                    <input type="text" id="editPhoneNumber" value="${data.PhoneNumber || ''}" class="form-input" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Network Provider:</label>
+                                    <select id="editNetworkProvider" class="form-select">
+                                        <option value="MTN" ${data.NetworkProvider === 'MTN' ? 'selected' : ''}>MTN</option>
+                                        <option value="Vodacom" ${data.NetworkProvider === 'Vodacom' ? 'selected' : ''}>Vodacom</option>
+                                        <option value="Cell C" ${data.NetworkProvider === 'Cell C' ? 'selected' : ''}>Cell C</option>
+                                        <option value="Telkom" ${data.NetworkProvider === 'Telkom' ? 'selected' : ''}>Telkom</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Status:</label>
+                                    <select id="editStatus" class="form-select">
+                                        <option value="Active" ${data.Status === 'Active' ? 'selected' : ''}>Active</option>
+                                        <option value="Suspended" ${data.Status === 'Suspended' ? 'selected' : ''}>Suspended</option>
+                                        <option value="Terminated" ${data.Status === 'Terminated' ? 'selected' : ''}>Terminated</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Plan Type:</label>
+                                    <input type="text" id="editPlanType" value="${data.PlanType || ''}" class="form-input">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Monthly Cost:</label>
+                                    <input type="number" id="editMonthlyCost" value="${data.MonthlyCost || ''}" step="0.01" class="form-input">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Activation Date:</label>
+                                    <input type="date" id="editActivationDate" value="${data.ActivationDate ? new Date(data.ActivationDate).toISOString().split('T')[0] : ''}" class="form-input">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Department:</label>
+                                    <input type="text" id="editDepartment" value="${data.Department || ''}" class="form-input">
+                                </div>
+                                <div class="form-group" style="grid-column: span 2;">
+                                    <label class="form-label">Admin Email:</label>
+                                    <input type="email" id="editAdminEmail" value="${data.adminEmail || ''}" class="form-input">
+                                </div>
+                                <div class="form-group" style="grid-column: span 2;">
+                                    <label class="form-label">Employee Name:</label>
+                                    <input type="text" id="editEmployeeName" value="${data.EmployeeName || ''}" class="form-input" readonly style="background-color: var(--gray-100);">
+                                </div>
+                            </div>
+                        </form>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                            <button type="submit" form="editSimCardForm" class="btn btn-warning">Update SIM Card</button>
+                        </div>
+                    </div>
+                `;
+
+                document.body.appendChild(modal);
+
+                // Handle form submission
+                document.getElementById('editSimCardForm').addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    updateSimCard();
+                });
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error loading SIM card data');
+            });
+        }
+
+        function updateSimCard() {
+            const id = document.getElementById('editId').value;
+            const simNumber = document.getElementById('editSimNumber').value.trim();
+            const phoneNumber = document.getElementById('editPhoneNumber').value.trim();
+            const networkProvider = document.getElementById('editNetworkProvider').value;
+            const status = document.getElementById('editStatus').value;
+            const planType = document.getElementById('editPlanType').value.trim();
+            const monthlyCost = document.getElementById('editMonthlyCost').value;
+            const activationDate = document.getElementById('editActivationDate').value;
+            const department = document.getElementById('editDepartment').value.trim();
+            const adminEmail = document.getElementById('editAdminEmail').value.trim();
+
+            if (!simNumber || !phoneNumber) {
+                alert('SIM Number and Phone Number are required');
+                return;
+            }
+
+            fetch('/api/update-simcard', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id: parseInt(id),
+                    simNumber: simNumber,
+                    phoneNumber: phoneNumber,
+                    networkProvider: networkProvider,
+                    status: status,
+                    planType: planType,
+                    monthlyCost: monthlyCost ? parseFloat(monthlyCost) : null,
+                    activationDate: activationDate || null,
+                    department: department,
+                    adminEmail: adminEmail
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    closeModal();
+                    location.reload();
+                } else {
+                    alert('Failed to update SIM card: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Failed to update SIM card: ' + error.message);
+            });
+        }
+
+        function removeSimCard(button) {
+            const id = button.dataset.id;
+            if (!confirm('Are you sure you want to remove this SIM card? This action cannot be undone.')) {
+                return;
+            }
+
+            fetch('/api/remove-simcard', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id: parseInt(id)
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    alert('Failed to remove SIM card: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Failed to remove SIM card: ' + error.message);
+            });
+        }
+
+        document.getElementById('simcardFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const formData = new FormData();
+                formData.append('csvfile', file);
+
+                // Show loading
+                const importBtn = document.querySelector('.import-btn');
+                const originalText = importBtn.textContent;
+                importBtn.textContent = 'Importing SIM Cards...';
+                importBtn.disabled = true;
+
+                fetch('/import-simcards', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        alert('SIM Card import failed: ' + data.error);
+                    } else {
+                        alert(`SIM Card import completed!\n\nImported: ${data.imported}\nSkipped: ${data.skipped}\nTotal: ${data.total}`);
+                        location.reload(); // Refresh to show updated data
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('SIM Card import failed: ' + error.message);
+                })
+                .finally(() => {
+                    // Reset button
+                    importBtn.textContent = originalText;
+                    importBtn.disabled = false;
+                    // Clear file input
+                    document.getElementById('simcardFile').value = '';
+                });
+            }
+        });
+
+        // Admin authentication functionality
+        let isAdminLoggedIn = false;
+
+        // Check login status on page load
+        checkLoginStatus();
+
+        function checkLoginStatus() {
+            fetch('/api/login-status')
+                .then(response => response.json())
+                .then(data => {
+                    isAdminLoggedIn = data.isAdmin;
+
+                    if (isAdminLoggedIn) {
+                        showAdminLoggedIn(data.adminUsername);
+                        enableAdminButtons();
+                    } else {
+                        showAdminLogin();
+                        disableAdminButtons();
+                    }
+                })
+                .catch(error => {
+                    console.error('Error checking login status:', error);
+                    showAdminLogin();
+                    disableAdminButtons();
+                });
+        }
+
+        function showAdminLogin() {
+            document.getElementById('adminLogin').style.display = 'block';
+            document.getElementById('adminStatus').style.display = 'none';
+        }
+
+        function showAdminLoggedIn(username) {
+            document.getElementById('adminUsername').textContent = username || 'Admin';
+            document.getElementById('adminLogin').style.display = 'none';
+            document.getElementById('adminStatus').style.display = 'block';
+        }
+
+        // Show login modal
+        document.getElementById('showLoginModal').addEventListener('click', function() {
+            document.getElementById('loginModal').style.display = 'flex';
+            document.getElementById('loginError').style.display = 'none';
+        });
+
+        function closeLoginModal() {
+            document.getElementById('loginModal').style.display = 'none';
+            document.getElementById('loginError').style.display = 'none';
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+        }
+
+        // Login form submission
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+
+            if (!username || !password) {
+                showLoginError('Username and password are required');
+                return;
+            }
+
+            fetch('/api/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ username, password })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    closeLoginModal();
+                    checkLoginStatus(); // Refresh the page or just update UI
+                    // For simplicity, let's refresh the page to update the session
+                    window.location.reload();
+                } else {
+                    showLoginError(data.message || 'Login failed');
+                }
+            })
+            .catch(error => {
+                console.error('Login error:', error);
+                showLoginError('Login failed. Please try again.');
+            });
+        });
+
+        function showLoginError(message) {
+            const errorElement = document.getElementById('loginError');
+            errorElement.textContent = message;
+            errorElement.style.display = 'block';
+        }
+
+        // Logout functionality
+        document.getElementById('adminLogout').addEventListener('click', function() {
+            fetch('/api/logout', {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showAdminLogin();
+                    disableAdminButtons();
+                    // For simplicity, let's refresh the page to update the session
+                    window.location.reload();
+                } else {
+                    alert('Logout failed. Please try again.');
+                }
+            })
+            .catch(error => {
+                console.error('Logout error:', error);
+                alert('Logout failed. Please try again.');
+            });
+        });
+
+        // Disable admin-only functionality buttons if not logged in
+        function disableAdminButtons() {
+            // Disable Add, Edit, Remove, Import, and Export buttons - but NEVER the admin login/logout buttons
+            const adminButtons = document.querySelectorAll('.btn:not(.btn-secondary)');
+            adminButtons.forEach(btn => {
+                const buttonId = btn.id;
+                const buttonClass = btn.className;
+
+                // EXPLICITLY NEVER DISABLE admin login/logout buttons or refresh buttons
+                if (buttonId !== 'showLoginModal' &&
+                    buttonId !== 'adminLogout' &&
+                    !buttonClass.includes('btn-info') &&
+                    !btn.closest('#adminLogin') &&
+                    !btn.closest('#adminStatus')) {
+                    if (!btn.classList.contains('admin-only-disabled')) {
+                        btn.classList.add('admin-only-disabled');
+                        btn.style.opacity = '0.5';
+                        btn.style.cursor = 'not-allowed';
+                        btn.setAttribute('disabled', 'true');
+                    }
+                } else {
+                    // Explicitly enable admin buttons - remove any disabled state
+                    btn.classList.remove('admin-only-disabled');
+                    btn.style.opacity = '';
+                    btn.style.cursor = '';
+                    btn.removeAttribute('disabled');
+                }
+            });
+
+            // Hide the file input for import
+            const simcardFile = document.getElementById('simcardFile');
+            if (simcardFile) simcardFile.style.display = 'none';
+        }
+
+        function enableAdminButtons() {
+            // Remove disabled state
+            document.querySelectorAll('.admin-only-disabled').forEach(btn => {
+                btn.classList.remove('admin-only-disabled');
+                btn.style.opacity = '';
+                btn.style.cursor = '';
+                btn.removeAttribute('disabled');
+            });
+
+            // Show the file input for import
+            const simcardFile = document.getElementById('simcardFile');
+            if (simcardFile) simcardFile.style.display = 'inline-block';
+        }
+
+        // SIM card table filtering functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const employeeFilter = document.getElementById('employeeFilter');
+            const phoneFilter = document.getElementById('phoneFilter');
+            const simFilter = document.getElementById('simFilter');
+            const adminEmailFilter = document.getElementById('adminEmailFilter');
+            const assignmentFilter = document.getElementById('assignmentFilter');
+            const activationFilter = document.getElementById('activationFilter');
+            const clearFiltersBtn = document.getElementById('clearFilters');
+            const tableRows = document.querySelectorAll('tbody tr');
+
+            function filterTable() {
+                const employeeValue = employeeFilter.value.toLowerCase().trim();
+                const phoneValue = phoneFilter.value.toLowerCase().trim();
+                const simValue = simFilter.value.toLowerCase().trim();
+                const adminEmailValue = adminEmailFilter.value.toLowerCase().trim();
+                const assignmentValue = assignmentFilter.value;
+                const activationValue = activationFilter.value;
+
+                tableRows.forEach(row => {
+                    const cells = row.querySelectorAll('td');
+                    const employeeName = cells[3].textContent.toLowerCase(); // Employee Assignment column (index 3)
+                    const phoneNumber = cells[2].textContent.toLowerCase(); // Phone Number column (index 2)
+                    const simNumber = cells[1].textContent.toLowerCase(); // SIM Number column (index 1)
+                    const adminEmail = cells[7].textContent.toLowerCase(); // Admin Email column (index 7)
+                    const isAssigned = row.classList.contains('row-assigned'); // Check if row has assigned class
+                    const isActivated = row.classList.contains('row-activated'); // Check if row has activated class
+
+                    const employeeMatch = employeeValue === '' || employeeName.includes(employeeValue);
+                    const phoneMatch = phoneValue === '' || phoneNumber.includes(phoneValue);
+                    const simMatch = simValue === '' || simNumber.includes(simValue);
+                    const adminEmailMatch = adminEmailValue === '' || adminEmail.includes(adminEmailValue);
+                    const assignmentMatch = assignmentValue === 'All' ||
+                        (assignmentValue === 'Assigned' && isAssigned) ||
+                        (assignmentValue === 'Unassigned' && !isAssigned);
+                    const activationMatch = activationValue === 'All' ||
+                        (activationValue === 'Activated' && isActivated) ||
+                        (activationValue === 'Not Activated' && !isActivated);
+
+                    if (employeeMatch && phoneMatch && simMatch && adminEmailMatch && assignmentMatch && activationMatch) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+            }
+
+            // Add event listeners for real-time filtering
+            employeeFilter.addEventListener('input', filterTable);
+            phoneFilter.addEventListener('input', filterTable);
+            simFilter.addEventListener('input', filterTable);
+            adminEmailFilter.addEventListener('input', filterTable);
+            assignmentFilter.addEventListener('change', filterTable);
+            activationFilter.addEventListener('change', filterTable);
+
+            // Clear filters functionality
+            clearFiltersBtn.addEventListener('click', function() {
+                employeeFilter.value = '';
+                phoneFilter.value = '';
+                simFilter.value = '';
+                adminEmailFilter.value = '';
+                assignmentFilter.value = 'All'; // Reset to default
+                activationFilter.value = 'All'; // Reset to default
+                tableRows.forEach(row => {
+                    row.style.display = '';
+                });
+            });
+        });
+    </script>
+</body>
+</html>

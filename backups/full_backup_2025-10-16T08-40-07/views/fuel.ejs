@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fuel Photo Capture</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+            min-height: 100vh;
+            overflow: auto;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+        .container {
+            max-width: 80vw;
+            width: 100%;
+            margin: 0 auto;
+            text-align: center;
+            position: relative;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 2px;
+            font-size: 28px;
+        }
+        .user-info {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            text-align: left;
+        }
+        .user-name {
+            font-size: 18px;
+            font-weight: bold;
+            color: #28a745;
+            margin-bottom: 5px;
+        }
+        .user-details {
+            color: #666;
+            font-size: 14px;
+        }
+        .camera-section {
+            margin: 0 0 30px 0;
+        }
+        .camera-container {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 0;
+        }
+        #camera {
+            width: 100%;
+            max-width: 480px;
+            height: 380px;
+            object-fit: cover;
+            border-radius: 8px;
+            display: none;
+        }
+        #photoCanvas {
+            width: 100%;
+            max-width: 480px;
+            height: 380px;
+            object-fit: cover;
+            border-radius: 8px;
+            display: none;
+        }
+        .camera-btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 10px;
+            transition: background-color 0.3s;
+        }
+        .camera-btn:hover {
+            background: #0056b3;
+        }
+        .camera-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .capture-btn {
+            background: white;
+            color: #28a745;
+            border: 3px solid #28a745;
+            padding: 25px 50px;
+            border-radius: 50px;
+            font-size: 22px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 0 auto;
+            display: none;
+            transition: all 0.3s;
+            text-align: center;
+            animation: buttonFlash 1.5s infinite;
+        }
+        .capture-btn:hover {
+            background: #28a745;
+            color: white;
+            transform: scale(1.05);
+            animation: none; /* Stop flashing on hover */
+        }
+        @keyframes buttonFlash {
+            0%, 100% {
+                background: white;
+                color: #28a745;
+                border-color: #28a745;
+                transform: scale(1);
+            }
+            50% {
+                background: #28a745;
+                color: white;
+                border-color: #28a745;
+                transform: scale(1.05);
+                box-shadow: 0 0 20px rgba(40, 167, 69, 0.6);
+            }
+        }
+        .form-group {
+            margin: 20px 0;
+            text-align: left;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: bold;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        .result {
+            margin-top: 10px;
+            padding: 20px;
+            border-radius: 8px;
+            display: none;
+        }
+        .result.success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .result.error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .nav-buttons {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1001;
+        }
+        .nav-btn {
+            padding: 8px 16px;
+            border: 2px solid #007bff;
+            background: white;
+            color: #007bff;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .nav-btn:hover {
+            background: #007bff;
+            color: white;
+        }
+        .user-info-bottom {
+            position: fixed;
+            bottom: 10px;
+            left: 10px;
+            background: #e9ecef;
+            padding: 10px 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            animation: flash 2s infinite;
+            z-index: 1000;
+        }
+        @keyframes flash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .user-name {
+            font-size: 14px;
+            font-weight: bold;
+            color: #28a745;
+            margin-bottom: 2px;
+        }
+        .user-details {
+            color: #666;
+            font-size: 12px;
+        }
+        .loading {
+            display: none;
+            color: #666;
+            font-style: italic;
+            margin-top: 20px;
+        }
+        .photo-preview {
+            margin: 20px 0;
+            padding: 10px;
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            display: none;
+        }
+        .photo-preview img {
+            max-width: 100%;
+            border-radius: 4px;
+        }
+        .sleep-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .sleep-message {
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+        }
+        .success-message {
+            position: absolute;
+            top: 70%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 30px 70px;
+            background: rgba(255, 255, 255, 0.95);
+            border: 4px solid #28a745;
+            border-radius: 20px;
+            text-align: center;
+            z-index: 100;
+            box-shadow: 0 6px 25px rgba(0,0,0,0.4);
+            min-width: 350px;
+            animation: messageFlash 0.8s infinite;
+        }
+        @keyframes messageFlash {
+            0%, 100% {
+                transform: translate(-50%, -50%) scale(1);
+                box-shadow: 0 6px 25px rgba(0,0,0,0.4);
+            }
+            50% {
+                transform: translate(-50%, -50%) scale(1.05);
+                box-shadow: 0 6px 25px rgba(40, 167, 69, 0.8);
+            }
+        }
+        .success-message .pump-done {
+            color: #00aa00;
+            font-size: 28px;
+            font-weight: bolder;
+            margin: 0 0 15px 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            text-transform: uppercase;
+        }
+        .success-message .need-reg {
+            color: #ff0000;
+            font-size: 26px;
+            font-weight: bolder;
+            margin: 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            text-transform: uppercase;
+        }
+        .camera-container {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- TNA button in top left corner -->
+    <div class="nav-buttons">
+        <a href="/mobile/tna" class="nav-btn">← TNA</a>
+    </div>
+
+    <!-- Main content -->
+    <div class="container">
+        <h1>Pump Photo</h1>
+
+        <div class="camera-section">
+            <div class="camera-container" id="cameraContainer" onclick="wakeCamera()">
+                <video id="camera" autoplay playsinline></video>
+                <canvas id="photoCanvas"></canvas>
+                <div class="sleep-overlay" id="sleepOverlay" style="display: none;">
+                    <div class="sleep-message">Tap to activate camera</div>
+                </div>
+                <div class="success-message" id="successMessage" style="display: none;">
+                    <div class="pump-done">PUMP PHOTO DONE</div>
+                    <div class="need-reg">NEED REG PHOTO</div>
+                </div>
+            </div>
+
+            <button class="capture-btn" id="captureBtn" onclick="capturePhoto()">
+                📸 Pump Photo
+            </button>
+
+            <div class="result" id="result"></div>
+        </div>
+
+        <div class="loading" id="loading">Processing...</div>
+    </div>
+
+    <!-- Flashing user info box in bottom left corner -->
+    <div class="user-info-bottom" id="userInfoBottom">
+        <div class="user-name" id="userNameBottom">Loading...</div>
+        <div class="user-details" id="userDetailsBottom">Loading...</div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let stream = null;
+        let capturedPumpPhoto = null;
+        let capturedRegPhoto = null;
+        let currentStep = 'pump'; // Start with pump
+        let cameraActive = false;
+
+        // Load user information - optimized tablet verification for immediate access
+        async function loadUserInfo() {
+            // Check for cached session (set by registration or navigation)
+            const cellNo = localStorage.getItem('registeredCell');
+            const regUser = localStorage.getItem('registeredUser');
+
+            if (cellNo && regUser) {
+                console.log('Found cached user:', regUser, '- allowing access immediately');
+                // Trust cached login - immediate access for better user experience
+                currentUser = { cellNo, regUser };
+                // Update bottom flashing box
+                document.getElementById('userNameBottom').textContent = regUser;
+                document.getElementById('userDetailsBottom').textContent = `Cell: ${cellNo}`;
+
+                // Auto-start camera for pump photo immediately
+                await startCamera();
+                return; // Allow login from cache
+            }
+
+            // No cache - redirect to TNA for proper login flow
+            console.log('No cached session found - redirecting to TNA');
+            window.location.href = '/mobile/tna';
+        }
+
+        async function startCamera() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment' }, // Use back camera
+                    audio: false
+                });
+
+                const camera = document.getElementById('camera');
+                camera.srcObject = stream;
+                camera.style.display = 'block';
+                cameraActive = true;
+
+                document.getElementById('captureBtn').style.display = 'block';
+                document.getElementById('sleepOverlay').style.display = 'none';
+
+            } catch (error) {
+                console.error('Camera error:', error);
+                showResult('Camera access denied or not available.', 'error');
+            }
+        }
+
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            cameraActive = false;
+            document.getElementById('camera').style.display = 'none';
+            document.getElementById('captureBtn').style.display = 'none';
+        }
+
+        function sleepCamera() {
+            cameraActive = false;
+            document.getElementById('sleepOverlay').style.display = 'flex';
+            document.getElementById('captureBtn').style.display = 'none';
+        }
+
+        function wakeCamera() {
+            if (!cameraActive && currentStep === 'reg') {
+                startCamera();
+            }
+        }
+
+        function capturePhoto() {
+            if (!cameraActive) return;
+
+            const camera = document.getElementById('camera');
+            const canvas = document.getElementById('photoCanvas');
+            const ctx = canvas.getContext('2d');
+
+            // Set canvas size to match video
+            canvas.width = camera.videoWidth;
+            canvas.height = camera.videoHeight;
+
+            // Draw the video frame to canvas
+            ctx.drawImage(camera, 0, 0, canvas.width, canvas.height);
+
+            // Convert to blob and auto-upload
+            canvas.toBlob(async (blob) => {
+                if (currentStep === 'pump') {
+                    capturedPumpPhoto = blob;
+                    await uploadPumpPhoto();
+                } else if (currentStep === 'reg') {
+                    capturedRegPhoto = blob;
+                    await uploadRegPhoto();
+                }
+            }, 'image/jpeg', 0.8);
+        }
+
+        async function uploadPumpPhoto() {
+            if (!currentUser || !capturedPumpPhoto) return;
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('captureBtn').style.display = 'none';
+
+            try {
+                // Get current location
+                let position = null;
+                try {
+                    position = await getCurrentPosition();
+                    console.log('Location obtained successfully');
+                } catch (locationError) {
+                    console.log('Location failed, proceeding without location:', locationError.message);
+                    // Continue without location
+                }
+
+                // Create form data with only pump photo
+                const formData = new FormData();
+                formData.append('cellNo', currentUser.cellNo);
+                formData.append('regUser', currentUser.regUser);
+                formData.append('fleetNo', '');
+                if (position) {
+                    formData.append('latitude', position.coords.latitude);
+                    formData.append('longitude', position.coords.longitude);
+                } else {
+                    formData.append('latitude', '');
+                    formData.append('longitude', '');
+                }
+                formData.append('pumpPhoto', capturedPumpPhoto, 'pump_photo.jpg');
+
+                const response = await fetch('/api/mobile/fuel', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                console.log('Response status:', response.status);
+                console.log('Response headers:', response.headers);
+
+                const data = await response.json();
+                console.log('Response data:', data);
+                console.log('data.success value:', data.success, 'type:', typeof data.success);
+
+                if (data.success === true) {
+                    console.log('SUCCESS: Taking success path');
+                    // Show success message
+                    document.getElementById('successMessage').style.display = 'block';
+
+                    // Sleep camera
+                    sleepCamera();
+
+                    // After 4 seconds, change to registration photo mode
+                    setTimeout(() => {
+                        console.log('Timeout executed - hiding success message');
+                        document.getElementById('successMessage').style.display = 'none';
+                        // Change header to registration photo
+                        document.querySelector('h1').textContent = 'Registration Photo';
+                        // Change button text
+                        document.getElementById('captureBtn').innerHTML = '📸 Reg Photo';
+                        currentStep = 'reg';
+                        // Wake camera for reg photo
+                        wakeCamera();
+                    }, 4000);
+
+                } else {
+                    console.log('API returned success=false:', data.error);
+                    // Don't show error message
+                    document.getElementById('captureBtn').style.display = 'block'; // Show button again on error
+                }
+
+            } catch (error) {
+                console.error('Pump upload error:', error);
+                // Don't show error message
+                document.getElementById('captureBtn').style.display = 'block'; // Show button again on error
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        async function uploadRegPhoto() {
+            if (!currentUser || !capturedRegPhoto) return;
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('captureBtn').style.display = 'none';
+
+            try {
+                // Get current location
+                const position = await getCurrentPosition();
+
+                // Create form data with only reg photo
+                const formData = new FormData();
+                formData.append('cellNo', currentUser.cellNo);
+                formData.append('regUser', currentUser.regUser);
+                formData.append('fleetNo', '');
+                formData.append('latitude', position.coords.latitude);
+                formData.append('longitude', position.coords.longitude);
+                formData.append('regPhoto', capturedRegPhoto, 'reg_photo.jpg');
+
+                const response = await fetch('/api/mobile/fuel', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Success - show completion message then redirect
+                    stopCamera();
+
+                    // Change success message to completion with thank you
+                    const userName = currentUser.regUser.split(' ')[0]; // Get first name
+                    document.querySelector('.success-message .pump-done').textContent = 'PUMP PHOTO DONE';
+                    document.querySelector('.success-message .pump-done').style.color = '#00aa00';
+                    document.querySelector('.success-message .need-reg').textContent = `THANK YOU ${userName.toUpperCase()}!`;
+                    document.querySelector('.success-message .need-reg').style.color = '#00aa00';
+
+                    // Make the message box slightly taller for the thank you text with text at bottom
+                    document.getElementById('successMessage').style.padding = '50px 70px 20px 70px';
+                    document.getElementById('successMessage').style.minHeight = '150px';
+
+                    // Show success message
+                    document.getElementById('successMessage').style.display = 'block';
+
+                    // After 4 seconds, redirect to TNA page
+                    setTimeout(() => {
+                        console.log('Completion timeout - redirecting to TNA');
+                        window.location.href = '/mobile/tna';
+                    }, 4000);
+                } else {
+                    showResult(data.error || 'Failed to save registration photo.', 'error');
+                    document.getElementById('captureBtn').style.display = 'block'; // Show button again on error
+                }
+
+            } catch (error) {
+                console.error('Reg upload error:', error);
+                if (error.code === 1) {
+                    showResult('Location access denied. Please enable location services.', 'error');
+                } else {
+                    showResult('Failed to save registration photo. Please try again.', 'error');
+                }
+                document.getElementById('captureBtn').style.display = 'block'; // Show button again on error
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        function getCurrentPosition() {
+            return new Promise((resolve, reject) => {
+                if (!navigator.geolocation) {
+                    reject(new Error('Geolocation not supported'));
+                    return;
+                }
+
+                navigator.geolocation.getCurrentPosition(resolve, reject, {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 300000
+                });
+            });
+        }
+
+        function showResult(message, type) {
+            const result = document.getElementById('result');
+            result.className = `result ${type}`;
+            result.textContent = message;
+            result.style.display = 'block';
+            setTimeout(() => {
+                result.style.display = 'none';
+            }, 5000);
+        }
+
+        // Load user info when page loads
+        window.addEventListener('load', loadUserInfo);
+
+        // No periodic validation needed - using trusted validated session from TNA
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+        });
+    </script>
+</body>
+</html>

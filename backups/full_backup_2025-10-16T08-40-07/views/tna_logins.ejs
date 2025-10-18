@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMPLIST - TNA Logins</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <!-- Admin Login Button (Top Right) -->
+    <div id="adminLogin" style="position: fixed; top: 20px; right: 20px; z-index: 1000; display: none;">
+        <button id="showLoginModal" class="btn btn-primary">Admin Login</button>
+    </div>
+
+    <!-- Admin Logout/Profile Display -->
+    <div id="adminStatus" style="position: fixed; top: 20px; right: 20px; z-index: 1000; display: none;">
+        <span style="background: #2563eb; color: white; padding: 8px 16px; border-radius: 8px; font-size: 14px;">
+            <i>🔓</i> <span id="adminUsername"></span>
+            <button id="adminLogout" style="background: none; border: none; color: white; cursor: pointer; margin-left: 10px;">Logout</button>
+        </span>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="modal-overlay" style="display: none;" onclick="closeLoginModal()">
+        <div class="modal-content" onclick="event.stopPropagation()" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3 class="modal-title">Admin Login</h3>
+                <button class="modal-close" onclick="closeLoginModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label for="username" class="form-label">Username:</label>
+                        <input type="text" id="username" class="form-input" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="password" class="form-label">Password:</label>
+                        <input type="password" id="password" class="form-input" required>
+                    </div>
+                    <div id="loginError" style="color: #dc2626; font-size: 14px; margin-top: 10px; display: none;"></div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 16px;">Login</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>EMPLIST - TNA Logins</h1>
+
+        <div class="tabs">
+            <button class="tab" onclick="window.location.href='/'">Employees</button>
+            <button class="tab" onclick="window.location.href='simcards'">SIM Cards</button>
+            <button class="tab active">TNA Logins</button>
+            <button class="tab" onclick="window.location.href='fuel'">Fuel Photos</button>
+        </div>
+
+        <div class="action-buttons" style="margin-bottom: 24px;">
+            <button class="btn btn-primary" onclick="location.reload()">
+                <span>🔄</span>
+                Refresh Data
+            </button>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number"><%= stats.total_logins %></div>
+                <div class="stat-label">Total Logins</div>
+            </div>
+            <div class="stat-card success">
+                <div class="stat-number"><%= stats.clock_ins %></div>
+                <div class="stat-label">Clock Ins</div>
+            </div>
+            <div class="stat-card info">
+                <div class="stat-number"><%= stats.clock_outs %></div>
+                <div class="stat-label">Clock Outs</div>
+            </div>
+            <div class="stat-card warning">
+                <div class="stat-number"><%= stats.unique_users %></div>
+                <div class="stat-label">Unique Users</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number"><%= stats.active_days %></div>
+                <div class="stat-label">Active Days</div>
+            </div>
+        </div>
+
+        <h2>TNA Login Records</h2>
+
+        <!-- Filter Section -->
+        <div class="filters-section">
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label for="userFilter" class="form-label">User:</label>
+                    <input type="text" id="userFilter" class="form-input" placeholder="Filter by registered user..." style="width: 100%;">
+                </div>
+                <div class="filter-group">
+                    <label for="cellFilter" class="form-label">Cell Number:</label>
+                    <input type="text" id="cellFilter" class="form-input" placeholder="Filter by cell number..." style="width: 100%;">
+                </div>
+                <div class="filter-group">
+                    <label for="actionFilter" class="form-label">Action:</label>
+                    <select id="actionFilter" class="form-select" style="width: 100%;">
+                        <option value="">All Actions</option>
+                        <option value="in">Clock In</option>
+                        <option value="out">Clock Out</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <button id="clearFilters" class="btn btn-secondary" style="width: 100%;">Clear Filters</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Cell Number</th>
+                        <th>Registered User</th>
+                        <th>Action</th>
+                        <th>Created At</th>
+                        <th>Location</th>
+                        <th>Location Map</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% tna_records.forEach(record => { %>
+                    <% const actionClass = record.Action === 'in' ? 'row-employed' : record.Action === 'out' ? 'row-terminated' : '' %>
+                    <% const actionBadge = record.Action === 'in' ? 'badge-employed' : record.Action === 'out' ? 'badge-terminated' : '' %>
+                    <tr class="<%= actionClass %>">
+                        <td><%= record.ID %></td>
+                        <td><code><%= record.CellNo || '' %></code></td>
+                        <td><%= record.RegUser || '' %></td>
+                        <td>
+                            <span class="status-badge <%= actionBadge %>">
+                                <%= record.Action === 'in' ? 'Clock In' : record.Action === 'out' ? 'Clock Out' : record.Action || '' %>
+                            </span>
+                        </td>
+                        <td><%= record.CreatedAt ? new Date(record.CreatedAt).toISOString().substring(0, 19).replace('T', ' ') : '' %></td>
+                        <td>
+                            <% if (record.Latitude && record.Longitude) { %>
+                                (<%= record.Latitude %>, <%= record.Longitude %>)
+                            <% } else { %>
+                                <span style="color: #999;">No Location</span>
+                            <% } %>
+                        </td>
+                        <td>
+                            <% if (record.Latitude && record.Longitude) { %>
+                                <button onclick="openLocation('<%= record.Latitude %>', '<%= record.Longitude %>')" class="btn btn-outline" style="padding: 4px 8px; font-size: 14px;">
+                                    📍
+                                </button>
+                            <% } else { %>
+                                <span style="color: #999;">No Location</span>
+                            <% } %>
+                        </td>
+                    </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </div>
+
+        <% if (tna_records.length === 0) { %>
+        <div class="loading">
+            No TNA login records found. Field operations may not have started yet.
+        </div>
+        <% } %>
+    </div>
+
+    <script>
+        // Global variables for real-time updates
+        let tnaLastId = 0;
+        let isAutoRefreshEnabled = true;
+        let autoRefreshInterval = 30000; // 30 seconds fallback
+        let refreshTimer;
+        let wsConnection;
+        let isWebSocketEnabled = false;
+
+        // TNA Logins table filtering functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const userFilter = document.getElementById('userFilter');
+            const cellFilter = document.getElementById('cellFilter');
+            const actionFilter = document.getElementById('actionFilter');
+            const clearFiltersBtn = document.getElementById('clearFilters');
+
+            function filterTable() {
+                const userValue = userFilter.value.toLowerCase().trim();
+                const cellValue = cellFilter.value.toLowerCase().trim();
+                const actionValue = actionFilter.value;
+                const tableRows = document.querySelectorAll('tbody tr');
+
+                tableRows.forEach(row => {
+                    const cells = row.querySelectorAll('td');
+                    const cellNo = cells[1].textContent.toLowerCase(); // Cell Number column
+                    const user = cells[2].textContent.toLowerCase(); // User column
+                    const action = cells[3].textContent.trim().toLowerCase(); // Action column
+
+                    const userMatch = userValue === '' || user.startsWith(userValue);
+                    const cellMatch = cellValue === '' || cellNo.startsWith(cellValue);
+                    const actionMatch = actionValue === '' || action.includes(actionValue.toLowerCase());
+
+                    if (userMatch && cellMatch && actionMatch) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+            }
+
+            // Add event listeners for real-time filtering
+            userFilter.addEventListener('input', filterTable);
+            cellFilter.addEventListener('input', filterTable);
+            actionFilter.addEventListener('change', filterTable);
+
+            // Clear filters functionality
+            clearFiltersBtn.addEventListener('click', function() {
+                userFilter.value = '';
+                cellFilter.value = '';
+                actionFilter.value = '';
+                filterTable();
+            });
+
+            // Try to connect to WebSocket, fallback to polling
+            connectWebSocket();
+
+            // Fallback polling as backup
+            startAutoRefresh();
+        });
+
+        // WebSocket connection for real-time updates
+        function connectWebSocket() {
+            try {
+                // Try to connect to WebSocket server
+                const wsUrl = `ws://${window.location.hostname}:5887`;
+                wsConnection = new WebSocket(wsUrl);
+
+                wsConnection.onopen = function(event) {
+                    console.log('WebSocket connected for real-time TNA updates');
+                    isWebSocketEnabled = true;
+
+                    // Stop polling when WebSocket is active
+                    stopAutoRefresh();
+
+                    showNotification('⚡ Real-time updates enabled');
+                };
+
+                wsConnection.onmessage = function(event) {
+                    const data = JSON.parse(event.data);
+
+                    if (data.type === 'tna_new') {
+                        console.log('Received new TNA record via WebSocket:', data.data);
+                        updateTnaTable([data.data]);
+
+                        // Show notification
+                        showNotification('New TNA record loaded (real-time)');
+                    }
+                };
+
+                wsConnection.onclose = function(event) {
+                    console.log('WebSocket disconnected, falling back to polling');
+                    isWebSocketEnabled = false;
+
+                    // Restart polling when WebSocket fails
+                    startAutoRefresh();
+                };
+
+                wsConnection.onerror = function(event) {
+                    console.error('WebSocket error:', event);
+                    isWebSocketEnabled = false;
+
+                    // Fallback to polling on error
+                    startAutoRefresh();
+                };
+
+            } catch (error) {
+                console.log('WebSocket not available, using polling mode');
+                // Continue with polling if WebSocket fails
+            }
+        }
+
+        // Auto-refresh functionality (fallback when WebSocket not available)
+        function startAutoRefresh() {
+            if (isAutoRefreshEnabled && !isWebSocketEnabled) {
+                checkForNewTnaRecords();
+                refreshTimer = setInterval(checkForNewTnaRecords, autoRefreshInterval);
+            }
+        }
+
+        function stopAutoRefresh() {
+            if (refreshTimer) {
+                clearInterval(refreshTimer);
+            }
+        }
+
+        async function checkForNewTnaRecords() {
+            if (!isWebSocketEnabled) {
+                try {
+                    const response = await fetch(`/api/tna-records/latest/${tnaLastId}`);
+                    const data = await response.json();
+
+                    if (data.hasNewData && data.records.length > 0) {
+                        console.log('New TNA records found via polling, updating table...');
+                        updateTnaTable(data.records);
+                        tnaLastId = data.lastId;
+
+                        // Show notification
+                        showNotification(`${data.records.length} new TNA record(s) loaded`);
+                    } else {
+                        // Update lastId even if no new data
+                        tnaLastId = data.lastId;
+                    }
+                } catch (error) {
+                    console.error('Auto-refresh error:', error);
+                }
+            }
+        }
+
+        function updateTnaTable(newRecords) {
+            const tbody = document.querySelector('tbody');
+            const newRows = [];
+
+            // Add new records to the top
+            newRecords.forEach(record => {
+                const row = createTnaRow(record);
+                row.style.backgroundColor = '#f0f9ff'; // Light blue background for new rows
+                row.style.transition = 'background-color 3s ease';
+                newRows.unshift(row); // Add to beginning for newest first
+            });
+
+            // Insert new rows at the top
+            newRows.forEach(row => {
+                tbody.insertBefore(row, tbody.firstChild);
+            });
+
+            // Remove highlight after a few seconds
+            setTimeout(() => {
+                newRows.forEach(row => {
+                    row.style.backgroundColor = '';
+                });
+            }, 3000);
+        }
+
+        function createTnaRow(record) {
+            const row = document.createElement('tr');
+
+            // Apply row styling based on action
+            const actionClass = record.Action === 'in' ? 'row-employed' : record.Action === 'out' ? 'row-terminated' : '';
+            if (actionClass) {
+                row.className = actionClass;
+            }
+
+            // Create all cells
+            const cells = [
+                { text: record.ID },
+                { html: '<code>' + (record.CellNo || '') + '</code>' },
+                { text: record.RegUser || '' },
+                {
+                    html: '<span class="status-badge ' + (record.Action === 'in' ? 'badge-employed' : record.Action === 'out' ? 'badge-terminated' : '') + '">' +
+                          (record.Action === 'in' ? 'Clock In' : record.Action === 'out' ? 'Clock Out' : record.Action || '') +
+                          '</span>'
+                },
+                { text: record.CreatedAt ? new Date(record.CreatedAt).toISOString().substring(0, 19).replace('T', ' ') : '' },
+                {
+                    html: record.Latitude && record.Longitude ?
+                          '(' + record.Latitude + ', ' + record.Longitude + ')' :
+                          '<span style="color: #999;">No Location</span>'
+                },
+                {
+                    html: record.Latitude && record.Longitude ?
+                          '<button onclick="openLocation(\'' + record.Latitude + '\', \'' + record.Longitude + '\')" class="btn btn-outline" style="padding: 4px 8px; font-size: 14px;">📍</button>' :
+                          '<span style="color: #999;">No Location</span>'
+                }
+            ];
+
+            cells.forEach(cellData => {
+                const cell = document.createElement('td');
+                if (cellData.html) {
+                    cell.innerHTML = cellData.html;
+                } else {
+                    cell.textContent = cellData.text;
+                }
+                row.appendChild(cell);
+            });
+
+            return row;
+        }
+
+        function showNotification(message) {
+            // Create a simple notification
+            const notification = document.createElement('div');
+            notification.textContent = message;
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: #10b981;
+                color: white;
+                padding: 12px 16px;
+                border-radius: 8px;
+                z-index: 10000;
+                font-weight: bold;
+                box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            `;
+            document.body.appendChild(notification);
+
+            // Remove after 5 seconds
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.parentNode.removeChild(notification);
+                }
+            }, 5000);
+        }
+
+        // Admin authentication functionality
+        let isAdminLoggedIn = false;
+
+        // Check login status on page load
+        checkLoginStatus();
+
+        function checkLoginStatus() {
+            fetch('/api/login-status')
+                .then(response => response.json())
+                .then(data => {
+                    isAdminLoggedIn = data.isAdmin;
+
+                    if (isAdminLoggedIn) {
+                        showAdminLoggedIn(data.adminUsername);
+                    } else {
+                        showAdminLogin();
+                    }
+                })
+                .catch(error => {
+                    console.error('Error checking login status:', error);
+                    showAdminLogin();
+                });
+        }
+
+        function showAdminLogin() {
+            document.getElementById('adminLogin').style.display = 'block';
+            document.getElementById('adminStatus').style.display = 'none';
+        }
+
+        function showAdminLoggedIn(username) {
+            document.getElementById('adminUsername').textContent = username || 'Admin';
+            document.getElementById('adminLogin').style.display = 'none';
+            document.getElementById('adminStatus').style.display = 'block';
+        }
+
+        // Show login modal
+        document.getElementById('showLoginModal').addEventListener('click', function() {
+            document.getElementById('loginModal').style.display = 'flex';
+            document.getElementById('loginError').style.display = 'none';
+        });
+
+        function closeLoginModal() {
+            document.getElementById('loginModal').style.display = 'none';
+            document.getElementById('loginError').style.display = 'none';
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+        }
+
+        // Login form submission
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+
+            if (!username || !password) {
+                showLoginError('Username and password are required');
+                return;
+            }
+
+            fetch('/api/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ username, password })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    closeLoginModal();
+                    checkLoginStatus(); // Refresh the page or just update UI
+                    // For simplicity, let's refresh the page to update the session
+                    window.location.reload();
+                } else {
+                    showLoginError(data.message || 'Login failed');
+                }
+            })
+            .catch(error => {
+                console.error('Login error:', error);
+                showLoginError('Login failed. Please try again.');
+            });
+        });
+
+        function showLoginError(message) {
+            const errorElement = document.getElementById('loginError');
+            errorElement.textContent = message;
+            errorElement.style.display = 'block';
+        }
+
+        // Logout functionality
+        document.getElementById('adminLogout').addEventListener('click', function() {
+            fetch('/api/logout', {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showAdminLogin();
+                    // For simplicity, let's refresh the page to update the session
+                    window.location.reload();
+                } else {
+                    alert('Logout failed. Please try again.');
+                }
+            })
+            .catch(error => {
+                console.error('Logout error:', error);
+                alert('Logout failed. Please try again.');
+            });
+        });
+
+        // Location map functionality
+        function openLocation(lat, lng) {
+            const mapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+            window.open(mapsUrl, '_blank');
+        }
+
+        // TNA page is read-only, so no disabling of buttons needed
+        // Users can only view and filter data
+    </script>
+</body>
+</html>

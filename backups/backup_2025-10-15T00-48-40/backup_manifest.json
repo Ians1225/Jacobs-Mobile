@@ -1,0 +1,31 @@
+{
+  "backup_timestamp": "2025-10-15T00:48:40.982Z",
+  "backup_type": "full_backup",
+  "application_version": "1.0.0",
+  "files_backed_up": 38,
+  "database_records": {
+    "emplist": 561,
+    "simcards": 231
+  },
+  "backup_location": "backups\\backup_2025-10-15T00-48-40",
+  "contents": {
+    "application": [
+      "web_server.js",
+      "backup.js",
+      "package.json",
+      "config",
+      "views/",
+      "public/"
+    ],
+    "data": [
+      "emplist_data.csv",
+      "simcards_data.csv"
+    ]
+  },
+  "restore_instructions": [
+    "1. Stop the web server",
+    "2. Copy application files from application/ folder",
+    "3. Import CSV files to respective databases using the web interface",
+    "4. Restart the web server"
+  ]
+}

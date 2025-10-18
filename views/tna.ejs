@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Time & Attendance</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f5f5f5;
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            min-height: 100vh;
+            height: 100vh;
+            overflow: hidden;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+        .container {
+            max-width: 600px;
+            width: 100%;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        .user-info {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            text-align: left;
+        }
+        .user-name {
+            font-size: 18px;
+            font-weight: bold;
+            color: #28a745;
+            margin-bottom: 5px;
+        }
+        .user-details {
+            color: #666;
+            font-size: 14px;
+        }
+        .buttons {
+            display: flex;
+            gap: 20px;
+            margin: 40px 0;
+        }
+        .clock-btn {
+            flex: 1;
+            padding: 30px 20px;
+            border: none;
+            border-radius: 12px;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+        }
+        .clock-in {
+            background: #28a745;
+            color: white;
+        }
+        .clock-in:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+        .clock-out {
+            background: #dc3545;
+            color: white;
+        }
+        .clock-out:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+        }
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 8px;
+            display: none;
+        }
+        .result.success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .result.error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .nav-buttons {
+            margin-top: 30px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        .nav-btn {
+            padding: 12px 24px;
+            border: 2px solid #007bff;
+            background: white;
+            color: #007bff;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .nav-btn:hover {
+            background: #007bff;
+            color: white;
+        }
+        .nav-btn.primary {
+            background: #007bff;
+            color: white;
+        }
+        .nav-btn.primary:hover {
+            background: #0056b3;
+        }
+        .loading {
+            display: none;
+            color: #666;
+            font-style: italic;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Time & Attendance</h1>
+
+        <div class="user-info" id="userInfo">
+            <div class="user-name" id="userName">Loading...</div>
+            <div class="user-details" id="userDetails">Loading user information...</div>
+        </div>
+
+        <div class="buttons">
+            <button class="clock-btn clock-in" id="clockInBtn" onclick="clockAction('in')">
+                🕐<br>Clock IN
+            </button>
+            <button class="clock-btn clock-out" id="clockOutBtn" onclick="clockAction('out')">
+                🕔<br>Clock OUT
+            </button>
+        </div>
+
+        <div class="loading" id="loading">Processing...</div>
+
+        <div class="result" id="result"></div>
+
+        <div class="nav-buttons">
+            <a href="#" onclick="goToFuel()" class="nav-btn primary">Fuel Capture →</a>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+
+        // Load user information with optimized tablet verification
+        async function loadUserInfo() {
+            // Check for cached session first (persistent login)
+            let cellNo = localStorage.getItem('registeredCell');
+            let regUser = localStorage.getItem('registeredUser');
+
+            // If no cache, check URL parameters (first login)
+            if (!cellNo || !regUser) {
+                const urlParams = new URLSearchParams(window.location.search);
+                cellNo = urlParams.get('cell');
+                regUser = urlParams.get('user');
+
+                if (cellNo && regUser) {
+                    // Store in cache for persistence
+                    localStorage.setItem('registeredCell', cellNo);
+                    localStorage.setItem('registeredUser', regUser);
+                }
+            }
+
+            // If we have user info from cache or URL, verify tablet (optimized logic)
+            if (cellNo && regUser) {
+                // Verify tablet number with optimized logic - tablets in EMPLIST work immediately
+                try {
+                    const response = await fetch('/api/mobile/lookup', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ phoneNumber: cellNo })
+                    });
+
+                    const data = await response.json();
+
+                    if (data.found) {
+                        // Tablet valid - allow login and save/update cache
+                        currentUser = { cellNo, regUser };
+                        document.getElementById('userName').textContent = regUser;
+                        document.getElementById('userDetails').textContent = `Cell: ${cellNo}`;
+
+                        // Save cache for other pages to trust
+                        localStorage.setItem('registeredCell', cellNo);
+                        localStorage.setItem('registeredUser', regUser);
+                        localStorage.setItem('lastValidation', new Date().toISOString());
+
+                        console.log('Tablet validation successful - cache saved');
+                        return; // Allow login
+                    } else {
+                        // Tablet invalid - clear cache and redirect
+                        console.log('Tablet validation failed - clearing cache');
+                        localStorage.removeItem('registeredCell');
+                        localStorage.removeItem('registeredUser');
+                        localStorage.removeItem('sessionValidated');
+                        localStorage.removeItem('lastValidation');
+                        window.location.href = '/mobile';
+                        return;
+                    }
+                } catch (error) {
+                    console.error('Tablet verification error:', error);
+                    // On network error, allow cached login to prevent app from being unusable
+                    if (localStorage.getItem('registeredCell') === cellNo) {
+                        currentUser = { cellNo, regUser };
+                        document.getElementById('userName').textContent = regUser;
+                        document.getElementById('userDetails').textContent = `Cell: ${cellNo} (Offline)`;
+                        console.log('Network error - allowing cached login');
+                        return;
+                    } else {
+                        // No cache, can't verify - redirect
+                        window.location.href = '/mobile';
+                        return;
+                    }
+                }
+            }
+
+            // No valid cache or URL params - redirect to registration
+            window.location.href = '/mobile';
+        }
+
+        async function clockAction(action) {
+            if (!currentUser) {
+                showResult('User not found. Please register first.', 'error');
+                return;
+            }
+
+            const btn = action === 'in' ? document.getElementById('clockInBtn') : document.getElementById('clockOutBtn');
+            const loading = document.getElementById('loading');
+
+            // Disable button and show loading
+            btn.disabled = true;
+            loading.style.display = 'block';
+
+            try {
+                // Get current location
+                const position = await getCurrentPosition();
+
+                const tnaData = {
+                    cellNo: currentUser.cellNo,
+                    regUser: currentUser.regUser,
+                    action: action,
+                    latitude: position.coords.latitude,
+                    longitude: position.coords.longitude,
+                    timestamp: new Date().toISOString()
+                };
+
+                const response = await fetch('/api/mobile/tna', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(tnaData)
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showResult(`${action.toUpperCase()} recorded successfully at ${new Date().toLocaleString()}`, 'success');
+                } else {
+                    showResult(data.error || 'Failed to record time', 'error');
+                }
+
+            } catch (error) {
+                console.error('TNA error:', error);
+                if (error.code === 1) {
+                    showResult('Location access denied. Please enable location services.', 'error');
+                } else {
+                    showResult('Failed to record time. Please try again.', 'error');
+                }
+            } finally {
+                // Re-enable button and hide loading
+                btn.disabled = false;
+                loading.style.display = 'none';
+            }
+        }
+
+        function getCurrentPosition() {
+            return new Promise((resolve, reject) => {
+                if (!navigator.geolocation) {
+                    reject(new Error('Geolocation not supported'));
+                    return;
+                }
+
+                navigator.geolocation.getCurrentPosition(resolve, reject, {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 300000
+                });
+            });
+        }
+
+        function showResult(message, type) {
+            const result = document.getElementById('result');
+            result.className = `result ${type}`;
+            result.textContent = message;
+            result.style.display = 'block';
+            setTimeout(() => {
+                result.style.display = 'none';
+            }, 5000);
+        }
+
+        // Load user info when page loads
+        window.addEventListener('load', loadUserInfo);
+
+        function goToFuel() {
+            if (currentUser) {
+                window.location.href = `/mobile/fuel?cell=${encodeURIComponent(currentUser.cellNo)}&user=${encodeURIComponent(currentUser.regUser)}`;
+            } else {
+                showResult('User not found. Please register first.', 'error');
+            }
+        }
+
+        // No periodic validation needed - verification only happens on first login
+    </script>
+</body>
+</html>

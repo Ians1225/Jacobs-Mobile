@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#007bff">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="TMS Mobli">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+    <title><%= title %></title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f5f5f5;
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            min-height: 100vh;
+            height: 100vh;
+            overflow: hidden;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+        .container {
+            max-width: 500px;
+            width: 100%;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 24px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: bold;
+        }
+        input[type="tel"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            box-sizing: border-box;
+            transition: border-color 0.3s;
+        }
+        input[type="tel"]:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+        .lookup-btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            transition: background-color 0.3s;
+        }
+        .lookup-btn:hover {
+            background: #0056b3;
+        }
+        .lookup-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 8px;
+            display: none;
+        }
+        .result.success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .result.warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+        }
+        .result.error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .employee-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+            text-align: left;
+        }
+        .employee-name {
+            font-size: 18px;
+            font-weight: bold;
+            color: #28a745;
+            margin-bottom: 5px;
+        }
+        .employee-details {
+            color: #666;
+            font-size: 14px;
+        }
+        .sim-info {
+            background: #e9ecef;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            font-size: 12px;
+            color: #495057;
+        }
+        .back-link {
+            display: inline-block;
+            margin-top: 20px;
+            color: #007bff;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        .loading {
+            display: none;
+            color: #666;
+            font-style: italic;
+            margin-top: 10px;
+        }
+        .tabs {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+        }
+        .tab {
+            padding: 8px 16px;
+            background: #f8f9fa;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            text-decoration: none;
+            color: #333;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+        .tab:hover {
+            background: #e9ecef;
+        }
+        .install-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 20px;
+            display: block;
+            transition: background-color 0.3s;
+        }
+        .install-btn:hover {
+            background: #218838;
+        }
+    </style>
+</head>
+<body>
+    <div class="tabs">
+        <a href="http://localhost:5889/" class="tab" target="_blank">Employees</a>
+        <a href="http://localhost:5889/simcards" class="tab" target="_blank">SIM Cards</a>
+    </div>
+
+    <div class="container">
+        <h1>Mobile SIM Registration</h1>
+        <p class="subtitle">Enter your phone number to check SIM card assignment</p>
+
+        <button id="installBtn" class="install-btn">📱 Install TMS Mobli App</button>
+
+        <form id="lookupForm">
+            <div class="form-group">
+                <label for="phoneNumber">Phone Number:</label>
+                <input type="tel" id="phoneNumber" placeholder="e.g. 0712345678" required>
+            </div>
+            <button type="submit" class="lookup-btn" id="lookupBtn">Check SIM Card</button>
+        </form>
+
+        <div class="loading" id="loading">Searching...</div>
+
+        <div class="result" id="result"></div>
+
+        <a href="http://localhost:5889/" class="back-link" target="_blank">← Back to Employee List</a>
+    </div>
+
+    <script>
+        // Check for existing auto-login on page load
+        window.addEventListener('load', async function() {
+            const cachedCell = localStorage.getItem('registeredCell');
+            const cachedUser = localStorage.getItem('registeredUser');
+
+            if (cachedCell && cachedUser) {
+                // Try to auto-login with cached credentials
+                try {
+                    const response = await fetch('/api/mobile/lookup', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ phoneNumber: cachedCell })
+                    });
+
+                    const data = await response.json();
+
+                    if (data.found) {
+                        // Auto-login successful - redirect to TNA
+                        console.log('Auto-login successful');
+                        window.location.href = `/mobile/tna?cell=${encodeURIComponent(cachedCell)}&user=${encodeURIComponent(cachedUser)}`;
+                        return;
+                    } else {
+                        // Cache invalid - clear it
+                        localStorage.removeItem('registeredCell');
+                        localStorage.removeItem('registeredUser');
+                        localStorage.removeItem('sessionValidated');
+                        localStorage.removeItem('lastValidation');
+                        console.log('Auto-login failed - cache cleared');
+                    }
+                } catch (error) {
+                    // Network error - allow manual login
+                    console.log('Auto-login network error - allowing manual login');
+                }
+            }
+        });
+
+        document.getElementById('lookupForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const phoneNumber = document.getElementById('phoneNumber').value.trim();
+            const lookupBtn = document.getElementById('lookupBtn');
+            const loading = document.getElementById('loading');
+            const result = document.getElementById('result');
+
+            if (!phoneNumber) {
+                showResult('Please enter a phone number', 'error');
+                return;
+            }
+
+            // Show loading state
+            lookupBtn.disabled = true;
+            lookupBtn.textContent = 'Checking...';
+            loading.style.display = 'block';
+            result.style.display = 'none';
+
+            try {
+                const response = await fetch('/api/mobile/lookup', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ phoneNumber: phoneNumber })
+                });
+
+                const data = await response.json();
+
+                if (data.found) {
+                    // Employee found - create persistent session
+                    showResult(`
+                        <strong>Registration Successful!</strong><br>
+                        Welcome, ${data.employee.fullName}!<br>
+                        You are now logged in permanently.
+                    `, 'success');
+
+                    // Store persistent session info
+                    localStorage.setItem('registeredCell', phoneNumber);
+                    localStorage.setItem('registeredUser', data.employee.fullName);
+                    localStorage.setItem('sessionValidated', 'true');
+                    localStorage.setItem('lastValidation', new Date().toISOString());
+
+                    // Redirect to TNA after 2 seconds
+                    setTimeout(() => {
+                        window.location.href = `/mobile/tna?cell=${encodeURIComponent(phoneNumber)}&user=${encodeURIComponent(data.employee.fullName)}`;
+                    }, 2000);
+
+                } else {
+                    // Registration failed
+                    showResult(data.message || 'Phone not recognized. Please contact admin for registration.', 'error');
+                }
+
+            } catch (error) {
+                console.error('Lookup error:', error);
+                showResult('An error occurred while checking the phone number. Please try again.', 'error');
+            } finally {
+                // Reset loading state
+                lookupBtn.disabled = false;
+                lookupBtn.textContent = 'Check SIM Card';
+                loading.style.display = 'none';
+            }
+        });
+
+        function showResult(message, type) {
+            const result = document.getElementById('result');
+            result.className = `result ${type}`;
+            result.innerHTML = message;
+            result.style.display = 'block';
+            result.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Auto-format phone number input
+        document.getElementById('phoneNumber').addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, '');
+            if (value.startsWith('27')) {
+                value = '0' + value.substring(2);
+            }
+            if (value.length > 10) {
+                value = value.substring(0, 10);
+            }
+            e.target.value = value;
+        });
+
+        // PWA Install functionality
+        let deferredPrompt;
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            // Prevent the mini-infobar from appearing on mobile
+            e.preventDefault();
+            // Stash the event so it can be triggered later
+            deferredPrompt = e;
+            // Show the install button
+            const installBtn = document.getElementById('installBtn');
+            installBtn.style.display = 'block';
+            installBtn.textContent = '📱 Install TMS Mobli App';
+            console.log('PWA install prompt available');
+        });
+
+        // Show install button for testing - browsers limit install prompts
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const installBtn = document.getElementById('installBtn');
+                if (installBtn.style.display === 'none') {
+                    installBtn.style.display = 'block';
+                    installBtn.textContent = '📱 Install TMS Mobli App (Test Mode)';
+                    console.log('Showing install button for testing - prompt may not be available');
+                }
+            }, 1000);
+        });
+
+        document.getElementById('installBtn').addEventListener('click', async () => {
+            if (deferredPrompt) {
+                // Show the install prompt
+                deferredPrompt.prompt();
+                // Wait for the user to respond to the prompt
+                const { outcome } = await deferredPrompt.userChoice;
+                // Reset the deferred prompt variable
+                deferredPrompt = null;
+                // Hide the install button
+                document.getElementById('installBtn').style.display = 'none';
+                console.log(`User response to install prompt: ${outcome}`);
+                if (outcome === 'accepted') {
+                    alert('PWA installed successfully!');
+                }
+            } else {
+                // Check if already installed
+                if ('standalone' in window.navigator && window.navigator.standalone) {
+                    alert('App is already installed and running in standalone mode!');
+                } else {
+                    alert('PWA install prompt not available. This is normal after first install/dismissal.\n\nTo test again:\n1. Use incognito mode\n2. Clear browser data\n3. Use different browser/device\n4. The PWA is working correctly for new users.');
+                }
+            }
+        });
+
+        // Register service worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(registration => {
+                        console.log('Service Worker registered:', registration);
+                    })
+                    .catch(error => {
+                        console.log('Service Worker registration failed:', error);
+                    });
+            });
+        }
+
+        // Hide install button if app is already installed
+        window.addEventListener('appinstalled', () => {
+            console.log('PWA was installed');
+            document.getElementById('installBtn').style.display = 'none';
+        });
+    </script>
+</body>
+</html>
